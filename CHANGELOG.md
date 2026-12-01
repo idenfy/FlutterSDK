@@ -1,3 +1,6 @@
+## 2.8.4
+* Updated README
+
 ## 2.8.3
 * Android SDK updated to 9.3.1
 * iOS SDK updated to 9.3.1
