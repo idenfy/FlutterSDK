@@ -66,15 +66,17 @@ import idenfycore
 
                 let withImmediateRedirect = arguments["withImmediateRedirect"] as? Bool ?? false
 
+                let idenfyBankCardVerificationUISettings = IdenfyBankCardVerificationUISettings()
                 if let bcvUISettings = arguments["idenfyBankCardVerificationUISettings"] as? [String: Any] {
                     if let colorSchemeMap = bcvUISettings["idenfyColorScheme"] as? [String: Any] {
                         IdenfySettingsDecoder.decodeColorScheme(colorSchemeMap)
                     }
+                    idenfyBankCardVerificationUISettings.idenfyLogoSettings = IdenfySettingsDecoder.decodeLogoSettings(bcvUISettings["idenfyLogoSettings"] as? [String: Any])
                 }
 
                 SdkVersionManager.platformWrapper = "flutter"
                 let idenfyController = IdenfyController.shared
-                let bankCardVerificationInitialization = BankCardVerificationInitialization(bankCardVerificationToken: authToken, withImmediateRedirect: withImmediateRedirect)
+                let bankCardVerificationInitialization = BankCardVerificationInitialization(bankCardVerificationToken: authToken, withImmediateRedirect: withImmediateRedirect, idenfyBankCardVerificationUISettings: idenfyBankCardVerificationUISettings)
                 idenfyController.initializeBankCardVerification(bankCardVerificationInitialization: bankCardVerificationInitialization)
                 let idenfyVC = idenfyController.instantiateNavigationController()
 

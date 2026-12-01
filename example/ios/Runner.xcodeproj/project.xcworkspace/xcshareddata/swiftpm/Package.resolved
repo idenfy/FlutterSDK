@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/idenfy/iDenfyLiveness-spm.git",
       "state" : {
-        "revision" : "ff0bc512aa7d9e70373efcead432f21e69aad0e5",
-        "version" : "9.2.9"
+        "revision" : "c7f851da1429ad24f8e38dcb7a43c061acbe2bea",
+        "version" : "9.3.1"
       }
     },
     {

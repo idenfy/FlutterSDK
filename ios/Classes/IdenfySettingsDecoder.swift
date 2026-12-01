@@ -124,6 +124,9 @@ class IdenfySettingsDecoder {
             if let colorSchemeMap = uiSettingsMap["idenfyColorScheme"] as? [String: Any] {
                 IdenfySettingsDecoder.decodeColorScheme(colorSchemeMap)
             }
+            if let logoSettings = IdenfySettingsDecoder.decodeLogoSettings(uiSettingsMap["idenfyLogoSettings"] as? [String: Any]) {
+                idenfyUISettingsV2.idenfyLogoSettings = logoSettings
+            }
 
             idenfySettings = idenfySettings.withUISettingsV2(idenfyUISettingsV2.build())
         }
@@ -142,7 +145,33 @@ class IdenfySettingsDecoder {
         if let colorSchemeMap = json?["idenfyColorScheme"] as? [String: Any] {
             IdenfySettingsDecoder.decodeColorScheme(colorSchemeMap)
         }
+        if let logoSettings = IdenfySettingsDecoder.decodeLogoSettings(json?["idenfyLogoSettings"] as? [String: Any]) {
+            faceAuthUISettings.idenfyLogoSettings = logoSettings
+        }
         return faceAuthUISettings
+    }
+
+    /// Decodes custom logos by their placement. The logo image is loaded by name with `UIImage(named:)`
+    @MainActor
+    static func decodeLogoSettings(_ map: [String: Any]?) -> IdenfyLogoSettings? {
+        guard let map = map, !map.isEmpty else { return nil }
+        let placements: [String: IdenfyLogoPlacementEnum] = ["all": .all, "toolbar": .toolbar, "liveness": .liveness, "splash": .splash]
+        let settings = IdenfyLogoSettings()
+        for (placementKey, logoValue) in map {
+            guard let placement = placements[placementKey],
+                  let logoMap = logoValue as? [String: Any],
+                  let imageName = logoMap["imageName"] as? String else { continue }
+            guard let image = UIImage(named: imageName) else {
+                print("IdenfySdkFlutter: custom logo image '\(imageName)' was not found, the logo is skipped")
+                continue
+            }
+            let tint = (logoMap["tint"] as? Int).map { UIColor(argb: $0) }
+            let alpha = (logoMap["alpha"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 1
+            let width = (logoMap["width"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
+            let height = (logoMap["height"] as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
+            settings.setLogo(IdenfyLogo(image: image, tint: tint, alpha: alpha, width: width, height: height), placement: placement)
+        }
+        return settings.isEmpty ? nil : settings
     }
 
     @MainActor
@@ -189,11 +218,8 @@ class IdenfySettingsDecoder {
         if let value = map["idenfyErrorLightRedColorV2"] as? Int {
             IdenfyCommonColors.idenfyErrorLightRedColorV2 = UIColor(argb: value)
         }
-        if let value = map["idenfyGreenColorV2"] as? Int {
-            IdenfyCommonColors.idenfyFaceDetectedColor = UIColor(argb: value)
-        }
         if let value = map["idenfyGrayColorV2"] as? Int {
-            IdenfyCommonColors.idenfyFaceNotDetectedColor = UIColor(argb: value)
+            IdenfyCommonColors.idenfyGrayColorV2 = UIColor(argb: value)
         }
         if let value = map["idenfyWarningYellowV2"] as? Int {
             IdenfyCommonColors.idenfyWarningYellowV2 = UIColor(argb: value)
@@ -267,6 +293,18 @@ class IdenfySettingsDecoder {
         if let value = map["idenfyDocumentCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor"] as? Int {
             IdenfyDocumentCameraSessionUISettingsV2.idenfyDocumentCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor = UIColor(argb: value)
         }
+        if let value = map["idenfyDocumentCameraPreviewSessionFeedbackTextColor"] as? Int {
+            IdenfyDocumentCameraSessionUISettingsV2.idenfyDocumentCameraPreviewSessionFeedbackLabelTextColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyDocumentCameraPreviewSessionScanBandColor"] as? Int {
+            IdenfyDocumentCameraSessionUISettingsV2.idenfyDocumentCameraPreviewSessionScanBandColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyDocumentCameraPreviewSessionRectangleDetectedColor"] as? Int {
+            IdenfyDocumentCameraSessionUISettingsV2.idenfyDocumentCameraPreviewSessionRectangleDetectedColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyDocumentCameraPreviewSessionRectangleWarningColor"] as? Int {
+            IdenfyDocumentCameraSessionUISettingsV2.idenfyDocumentCameraPreviewSessionRectangleWarningColor = UIColor(argb: value)
+        }
 
         // Face Camera -> IdenfyFaceCameraSessionUISettingsV2
         if let value = map["idenfyFaceCameraPreviewSessionTakePhotoButtonFocusedTintColor"] as? Int {
@@ -277,6 +315,18 @@ class IdenfySettingsDecoder {
         }
         if let value = map["idenfyFaceCameraPreviewSessionFaceOvalColor"] as? Int {
             IdenfyFaceCameraSessionUISettingsV2.idenfyFaceCameraPreviewSessionFaceOvalColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyFaceCameraPreviewSessionFaceDetectedColor"] as? Int {
+            IdenfyFaceCameraSessionUISettingsV2.idenfyFaceCameraPreviewSessionFaceDetectedColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyFaceCameraPreviewSessionFaceOvalNotDetectedColor"] as? Int {
+            IdenfyFaceCameraSessionUISettingsV2.idenfyFaceCameraPreviewSessionFaceOvalNotDetectedColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyFaceCameraPreviewSessionFaceOvalWarningColor"] as? Int {
+            IdenfyFaceCameraSessionUISettingsV2.idenfyFaceCameraPreviewSessionFaceOvalWarningColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyFaceCameraPreviewSessionScanBandColor"] as? Int {
+            IdenfyFaceCameraSessionUISettingsV2.idenfyFaceCameraPreviewSessionScanBandColor = UIColor(argb: value)
         }
 
         // Photo Result -> IdenfyPhotoResultViewUISettingsV2
@@ -468,6 +518,9 @@ class IdenfySettingsDecoder {
         }
         if let value = map["idenfyCameraStaticOnBoardingViewDisabledButtonTitleColor"] as? Int {
             IdenfyStaticCameraOnBoardingViewUISettingsV2.idenfyCameraOnBoardingDisabledContinueButtonTextColor = UIColor(argb: value)
+        }
+        if let value = map["idenfyCameraStaticOnBoardingViewVideoDescriptionsDescTextColor"] as? Int {
+            IdenfyStaticCameraOnBoardingViewUISettingsV2.idenfyCameraOnBoardingInstructionDetailsTableViewCellDescColor = UIColor(argb: value)
         }
 
         // Identification Results -> IdenfyIdentificationResultsViewUISettingsV2

@@ -3,6 +3,7 @@ import 'idenfy_color_scheme.dart';
 import 'idenfy_document_selection_type.dart';
 import 'idenfy_identification_results_ui_settings.dart';
 import 'idenfy_instructions_enum.dart';
+import 'idenfy_logo.dart';
 import 'idenfy_onboarding_view_type.dart';
 import 'immediate_redirect_enum.dart';
 
@@ -21,6 +22,7 @@ class IdenfyUISettings {
   final bool? withCountryAndDocumentSelectionJoined;
   final bool? useBottomSheetDialogs;
   final IdenfyColorScheme? idenfyColorScheme;
+  final Map<IdenfyLogoPlacement, IdenfyLogo>? idenfyLogos;
 
   IdenfyUISettings(
       {this.isAdditionalSupportEnabled,
@@ -34,7 +36,8 @@ class IdenfyUISettings {
       this.documentCameraFrameVisibility,
       this.withCountryAndDocumentSelectionJoined,
       this.useBottomSheetDialogs,
-      this.idenfyColorScheme});
+      this.idenfyColorScheme,
+      this.idenfyLogos});
 
   Map<String, dynamic> toJson() => {
         'isAdditionalSupportEnabled': isAdditionalSupportEnabled,
@@ -50,6 +53,7 @@ class IdenfyUISettings {
         'withCountryAndDocumentSelectionJoined': withCountryAndDocumentSelectionJoined,
         'useBottomSheetDialogs': useBottomSheetDialogs,
         'idenfyColorScheme': idenfyColorScheme?.toJson(),
+        'idenfyLogoSettings': idenfyLogosToJson(idenfyLogos),
       };
 }
 
@@ -68,6 +72,8 @@ class IdenfyUIBuilder {
   bool? countryAndDocumentSelectionJoined;
   bool? useBottomSheetDialogs;
   IdenfyColorScheme? idenfyColorScheme;
+  /// Custom logos by their placement, set with [withLogo]
+  Map<IdenfyLogoPlacement, IdenfyLogo>? idenfyLogos;
 
   IdenfyUIBuilder withAdditionalSupportView(bool isAdditionalSupportEnabled) {
     this.isAdditionalSupportEnabled = isAdditionalSupportEnabled;
@@ -139,6 +145,14 @@ class IdenfyUIBuilder {
     return this;
   }
 
+  /// An option to provide a custom logo. Colors from the color scheme are not applied to it.
+  /// A specific [placement] overrides the logo set for [IdenfyLogoPlacement.all]
+  IdenfyUIBuilder withLogo(IdenfyLogo idenfyLogo,
+      {IdenfyLogoPlacement placement = IdenfyLogoPlacement.all}) {
+    (idenfyLogos ??= {})[placement] = idenfyLogo;
+    return this;
+  }
+
   IdenfyUISettings build() {
     IdenfyUISettings idenfyUISettings = IdenfyUISettings(
         isAdditionalSupportEnabled: isAdditionalSupportEnabled,
@@ -153,7 +167,8 @@ class IdenfyUIBuilder {
         documentCameraFrameVisibility: documentCameraFrameVisibility,
         withCountryAndDocumentSelectionJoined: countryAndDocumentSelectionJoined,
         useBottomSheetDialogs: useBottomSheetDialogs,
-        idenfyColorScheme: idenfyColorScheme);
+        idenfyColorScheme: idenfyColorScheme,
+        idenfyLogos: idenfyLogos);
     return idenfyUISettings;
   }
 }

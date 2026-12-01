@@ -11,6 +11,7 @@ import 'package:idenfy_sdk_flutter/models/idenfy_identification_results_ui_setti
 import 'package:idenfy_sdk_flutter/models/idenfy_identification_status.dart';
 import 'package:idenfy_sdk_flutter/models/idenfy_instructions_enum.dart';
 import 'package:idenfy_sdk_flutter/models/idenfy_locale_enum.dart';
+import 'package:idenfy_sdk_flutter/models/idenfy_logo.dart';
 import 'package:idenfy_sdk_flutter/models/idenfy_onboarding_view_type.dart';
 import 'package:idenfy_sdk_flutter/models/idenfy_settings.dart';
 import 'package:idenfy_sdk_flutter/models/idenfy_ui_settings.dart';
@@ -82,6 +83,8 @@ class _MyAppState extends State<MyApp> {
           }))
           .withMismatchTagsAlert(true)
           .withCountryAndDocumentSelectionJoined(true)
+          // Add custom logo
+          // .withLogo(IdenfyLogo('your_logo', height: 30, width: 100))
           .withBottomSheetDialogs(true);
 
       if (Constants.selectedFlow == Constants.SdkFlow.withImplementedColors) {

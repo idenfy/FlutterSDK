@@ -1,3 +1,23 @@
+## 2.8.3
+* Android SDK updated to 9.3.1
+* iOS SDK updated to 9.3.1
+* Updated the minimum supported SDK version to Flutter 3.44/Dart 3.12
+* Android Migrated to built-in Kotlin
+* Added document auto capture [feature](https://documentation.idenfy.com/sdks/android/additional-features#document-auto-capture) built into the base SDK — the document photo is taken automatically once the document fits the frame and is held still
+* Added real-time feedback messages on the document camera
+* Added new face auto capture animation
+* Added redesigned camera onboarding instructions with an icon, title and description for every tip
+* iOS Added separate landscape views for the document, face and bank card cameras
+* iOS Added landscape camera support on iPhone Duo and in iPad windows
+* iOS Added iPhone Duo vertical bar support
+* Added custom logo support for the toolbar, splash screen and 3D liveness through `withLogo` in `IdenfyUIBuilder`, `IdenfyFaceAuthUIBuilder` and `IdenfyBankCardVerificationUIBuilder`
+* iOS Updated 3D liveness version — the app now crashes when 3D liveness starts while the Xcode debugger is attached, see [Debugging 3D Liveness](https://documentation.idenfy.com/sdks/ios/additional-features#debugging-3d-liveness)
+* Updated camera screen titles
+* Document camera rectangle width capped at 550dp/pt on large screens
+* Android Fixed state loss and crashes on device rotation in photo results, face authentication, privacy policy and bank card views
+* iOS Camera layout now follows iPhone Duo fold and unfold
+* Keyboard now closes after a correct eID input
+
 ## 2.8.2
 * Android SDK updated to 9.2.4
 * iOS SDK updated to 9.2.9

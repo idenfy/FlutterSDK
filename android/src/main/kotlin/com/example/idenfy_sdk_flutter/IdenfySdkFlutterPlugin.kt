@@ -55,7 +55,7 @@ class IdenfySdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
             mResult = result
 
             val idenfySettingsV2 =
-                IdenfySettingsDecoder.decodeIdenfySettings(call.argument<Map<String, Any?>?>("idenfySettings"))
+                IdenfySettingsDecoder.decodeIdenfySettings(call.argument<Map<String, Any?>?>("idenfySettings"), this.activity)
             idenfySettingsV2.authToken = call.argument<String>("authToken")!!
 
             IdenfyController.getInstance().initializeIdenfySDKV2WithManual(
@@ -68,7 +68,7 @@ class IdenfySdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
             val faceAuthenticationInitialization = FaceAuthenticationInitialization(
                 call.argument<String>("token")!!,
                 call.argument<Boolean>("withImmediateRedirect")!!,
-                IdenfySettingsDecoder.decodeFaceAuthUISettings(call.argument<Map<String, Any?>?>("idenfyFaceAuthUISettings"))
+                IdenfySettingsDecoder.decodeFaceAuthUISettings(call.argument<Map<String, Any?>?>("idenfyFaceAuthUISettings"), this.activity)
             )
             IdenfyController.getInstance().initializeFaceAuthenticationSDKV2(
                 this.activity,
@@ -79,7 +79,7 @@ class IdenfySdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
             mResult = result
 
             val idenfySettingsV2 =
-                IdenfySettingsDecoder.decodeIdenfySettings(call.argument<Map<String, Any?>?>("idenfySettings"))
+                IdenfySettingsDecoder.decodeIdenfySettings(call.argument<Map<String, Any?>?>("idenfySettings"), this.activity)
             idenfySettingsV2.authToken = call.argument<String>("authToken")!!
 
             IdenfyController.getInstance().initializeIdenfySDKV2WithManual(
@@ -99,6 +99,9 @@ class IdenfySdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
                 val colorSchemeMap = bcvUISettingsMap["idenfyColorScheme"] as? Map<String, Any?>?
                 if (colorSchemeMap != null) {
                     idenfyBankCardVerificationUISettings.idenfyColorScheme = IdenfySettingsDecoder.decodeColorScheme(colorSchemeMap)
+                }
+                IdenfySettingsDecoder.decodeLogoSettings(bcvUISettingsMap["idenfyLogoSettings"] as? Map<*, *>, this.activity)?.let {
+                    idenfyBankCardVerificationUISettings.idenfyLogoSettings = it
                 }
             }
 

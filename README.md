@@ -11,6 +11,7 @@
         - [4.1 Configuring Android project](#41-configuring-android-project)
             - [4.2 Configuring IOS project](#42-configuring-ios-project)
     - [5. Troubleshooting compile errors](#5-troubleshooting-compile-errors)
+    - [6. Testing 3D liveness on IOS](#6-testing-3d-liveness-on-ios)
 *   [Usage](#usage)
     - [Identity verification usage](#identity-verification-flow-usage)
     - [Face authentication usage](#face-authentication-flow-usage)
@@ -69,7 +70,7 @@ Once the setup is completed successfully, you can add iDenfy SDK dependencies.
 To add iDenfy SDK plugin, open your project's `pubspec.yaml` file and append it with the latest iDenfy SDK flutter plugin:
 ```yaml
 dependencies:
-  idenfy_sdk_flutter: ^2.8.2
+  idenfy_sdk_flutter: ^2.8.3
 ```
 
 #### 3.1 Configuring Android project
@@ -191,6 +192,16 @@ post_install do |installer|
       end
     end
 end
+```
+
+### 6. Testing 3D liveness on IOS
+
+Debugging the IOS 3D liveness is not possible. If you launch the application via Xcode, the 3D liveness session will crash.
+
+To test the 3D liveness on IOS, launch the application with `flutter run` instead of running it from Xcode:
+
+```shell
+flutter run
 ```
 
 ## Usage
@@ -687,12 +698,70 @@ IdenfySettings idenfySettings = IdenfyBuilder()
 
 All `IdenfyColorScheme` properties are optional — only set the ones you want to override.
 
+### Applying a custom logo from Dart
+
+Replace the iDenfy logo with your own by passing an `IdenfyLogo` to `IdenfyUIBuilder` via `.withLogo()`.
+
+The logo is a **native image** of your app, so it must be added to both the Android and the iOS project under the same name. Images declared under `assets:` in `pubspec.yaml` are **not** found.
+
+**1. Android** — add the image to the drawable resources of your app:
+
+```
+android/app/src/main/res/drawable/your_logo.png
+```
+
+A vector drawable (`your_logo.xml`) works as well. Resource names may only contain lowercase letters, digits and underscores.
+
+**2. iOS** — open `ios/Runner.xcworkspace` in Xcode and add an image set named `your_logo` to the asset catalog:
+
+```
+ios/Runner/Assets.xcassets/your_logo.imageset/
+```
+
+An image file added to the Runner target (included in "Copy Bundle Resources") also works.
+
+**3. Dart** — reference the image by its name, without a file extension:
+
+```dart
+import 'package:idenfy_sdk_flutter/models/idenfy_logo.dart';
+
+IdenfyUISettings idenfyUISettings = IdenfyUIBuilder()
+    .withLogo(IdenfyLogo('your_logo'))
+    .withLogo(
+        IdenfyLogo('your_splash_logo',
+            tint: Color(0xFF000000), alpha: 0.8, width: 120, height: 40),
+        placement: IdenfyLogoPlacement.splash)
+    .build();
+```
+
+Without a placement, the logo is used everywhere the SDK shows one. A specific placement overrides the logo set for `IdenfyLogoPlacement.all`.
+
+| Placement | Where the logo is shown |
+| --- | --- |
+| `all` | Every placement that has no specific logo set. This is the default. |
+| `toolbar` | The toolbar of every screen that shows a logo. |
+| `liveness` | The branding image of the 3D liveness screens. |
+| `splash` | The large icon in the centre of the splash screen. |
+
+`IdenfyLogo` options:
+
+| Parameter | Description |
+| --- | --- |
+| `imageName` | Name of the native image. Required. |
+| `tint` | Color applied on top of the logo. |
+| `alpha` | Opacity from 0 to 1. |
+| `width`, `height` | Size for toolbar and splash, in dp on Android and points on iOS. When not set, the default size is kept. |
+
+Colors from `IdenfyColorScheme` are never applied to a custom logo — only its own `tint` is used. On the Android 3D liveness screens, `tint` and `alpha` are not supported. If the image is not found, the logo is skipped and the default one is shown.
+
+The same `withLogo` method is available in `IdenfyFaceAuthUIBuilder` and `IdenfyBankCardVerificationUIBuilder`.
+
 For any additional SDK customization, you need to use the sample in this repository and edit native code inside of the plugin.
 
 We suggest creating a fork of this repository. After editing the code, you can include the plugin in the following way:
 ```yaml
 dependencies:
-  idenfy_sdk_flutter: ^2.8.2
+  idenfy_sdk_flutter: ^2.8.3
     git: https://github.com/your_repo/FlutterSDK.git
 ```
 

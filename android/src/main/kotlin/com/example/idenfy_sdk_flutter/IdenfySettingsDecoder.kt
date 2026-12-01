@@ -1,7 +1,10 @@
+import android.content.Context
+import android.util.Log
 import com.idenfy.idenfySdk.CoreSdkInitialization.IdenfyController
 import com.idenfy.idenfySdk.CoreSdkInitialization.IdenfyLocaleEnum
 import com.idenfy.idenfySdk.api.initialization.IdenfySettingsV2
 import com.idenfy.idenfySdk.api.models.DocumentCameraFrameVisibility
+import com.idenfy.idenfySdk.api.models.IdenfyLogoPlacementEnum
 import com.idenfy.idenfySdk.api.models.IdenfyOnBoardingViewTypeEnum
 import com.idenfy.idenfySdk.api.models.ImmediateRedirectEnum
 import com.idenfy.idenfySdk.api.response.FaceAuthenticationResult
@@ -10,12 +13,14 @@ import com.idenfy.idenfySdk.api.ui.IdenfyFaceAuthUISettings
 import com.idenfy.idenfySdk.api.ui.IdenfyIdentificationResultsUISettingsV2
 import com.idenfy.idenfySdk.api.ui.IdenfyUISettingsV2
 import com.idenfy.idenfySdk.api.ui.colors.IdenfyColorScheme
+import com.idenfy.idenfySdk.api.ui.logo.IdenfyLogo
+import com.idenfy.idenfySdk.api.ui.logo.IdenfyLogoSettings
 import com.idenfy.idenfySdk.faceauthentication.api.FaceAuthenticationInitialization
 import com.idenfy.idenfySdk.idenfycore.models.documentTypeData.DocumentTypeEnum
 
 object IdenfySettingsDecoder {
 
-    fun decodeIdenfySettings(json: Map<String, Any?>?): IdenfySettingsV2 {
+    fun decodeIdenfySettings(json: Map<String, Any?>?, context: Context): IdenfySettingsV2 {
         val idenfySettings = IdenfySettingsV2()
         if (json?.get("sslPinning") as? Boolean != null) {
             idenfySettings.sslPinning = json["sslPinning"] as Boolean
@@ -120,13 +125,16 @@ object IdenfySettingsDecoder {
                     idenfyUISettingsV2.idenfyColorScheme = it
                 }
             }
+            decodeLogoSettings(uiSettingsMap["idenfyLogoSettings"] as? Map<*, *>, context)?.let {
+                idenfyUISettingsV2.idenfyLogoSettings = it
+            }
 
             idenfySettings.idenfyUISettingsV2 = idenfyUISettingsV2
         }
         return idenfySettings
     }
 
-    fun decodeFaceAuthUISettings(json: Map<String, Any?>?): IdenfyFaceAuthUISettings {
+    fun decodeFaceAuthUISettings(json: Map<String, Any?>?, context: Context): IdenfyFaceAuthUISettings {
         val faceAuthUISettings = IdenfyFaceAuthUISettings()
         if (json?.get("isLanguageSelectionNeeded") as? Boolean != null) {
             faceAuthUISettings.isLanguageSelectionNeeded =
@@ -142,7 +150,49 @@ object IdenfySettingsDecoder {
                 faceAuthUISettings.idenfyColorScheme = it
             }
         }
+        decodeLogoSettings(json?.get("idenfyLogoSettings") as? Map<*, *>, context)?.let {
+            faceAuthUISettings.idenfyLogoSettings = it
+        }
         return faceAuthUISettings
+    }
+
+    /**
+     * Decodes custom logos by their placement. The logo image is resolved by name
+     * from the drawable (or mipmap) resources of the app.
+     */
+    fun decodeLogoSettings(map: Map<*, *>?, context: Context): IdenfyLogoSettings? {
+        if (map == null || map.isEmpty()) return null
+        val settings = IdenfyLogoSettings()
+        map.forEach { (placementKey, logoValue) ->
+            val placement = try {
+                IdenfyLogoPlacementEnum.valueOf((placementKey as? String).orEmpty().uppercase())
+            } catch (e: IllegalArgumentException) {
+                return@forEach
+            }
+            val logoMap = logoValue as? Map<*, *> ?: return@forEach
+            val imageName = logoMap["imageName"] as? String ?: return@forEach
+            var drawableRes =
+                context.resources.getIdentifier(imageName, "drawable", context.packageName)
+            if (drawableRes == 0) {
+                drawableRes =
+                    context.resources.getIdentifier(imageName, "mipmap", context.packageName)
+            }
+            if (drawableRes == 0) {
+                Log.w("IdenfySdkFlutter", "Custom logo drawable '$imageName' was not found, the logo is skipped")
+                return@forEach
+            }
+            settings.setLogo(
+                IdenfyLogo(
+                    drawableRes,
+                    (logoMap["tint"] as? Number)?.toInt(),
+                    (logoMap["alpha"] as? Number)?.toFloat(),
+                    (logoMap["width"] as? Number)?.let { Math.round(it.toDouble()).toInt() },
+                    (logoMap["height"] as? Number)?.let { Math.round(it.toDouble()).toInt() }
+                ),
+                placement
+            )
+        }
+        return if (settings.isEmpty()) null else settings
     }
 
     private fun String.camelToSnakeCase(): String {
@@ -176,7 +226,6 @@ object IdenfySettingsDecoder {
         (map["idenfyRedColorV2"] as? Number)?.let { scheme.idenfyRedColorV2 = it.toInt() }
         (map["idenfyErrorRedColorV2"] as? Number)?.let { scheme.idenfyErrorRedColorV2 = it.toInt() }
         (map["idenfyErrorLightRedColorV2"] as? Number)?.let { scheme.idenfyErrorLightRedColorV2 = it.toInt() }
-        (map["idenfyGreenColorV2"] as? Number)?.let { scheme.idenfyGreenColorV2 = it.toInt() }
         (map["idenfyGrayColorV2"] as? Number)?.let { scheme.idenfyGrayColorV2 = it.toInt() }
         (map["idenfyTransparentCameraOverlay"] as? Number)?.let { scheme.idenfyTransparentCameraOverlay = it.toInt() }
         (map["idenfyHelpSheetOverlay"] as? Number)?.let { scheme.idenfyHelpSheetOverlay = it.toInt() }
@@ -200,7 +249,6 @@ object IdenfySettingsDecoder {
         (map["idenfyCameraPreviewSessionAppBarBackButtonTintColor"] as? Number)?.let { scheme.idenfyCameraPreviewSessionAppBarBackButtonTintColor = it.toInt() }
         (map["idenfyCameraPreviewSessionAppBarCameraFlashButtonTintColor"] as? Number)?.let { scheme.idenfyCameraPreviewSessionAppBarCameraFlashButtonTintColor = it.toInt() }
         (map["idenfyCameraPreviewSessionAppBarBackButtonTextColor"] as? Number)?.let { scheme.idenfyCameraPreviewSessionAppBarBackButtonTextColor = it.toInt() }
-        (map["idenfyCameraPreviewSessionAppBarFaceNotDetectedAlertTintColor"] as? Number)?.let { scheme.idenfyCameraPreviewSessionAppBarFaceNotDetectedAlertTintColor = it.toInt() }
         (map["idenfyFaceAuthenticationCameraPreviewSessionAppBarCameraLanguageSelectionTintColor"] as? Number)?.let { scheme.idenfyFaceAuthenticationCameraPreviewSessionAppBarCameraLanguageSelectionTintColor = it.toInt() }
         (map["idenfyNoBackButtonAppBarBackgroundColor"] as? Number)?.let { scheme.idenfyNoBackButtonAppBarBackgroundColor = it.toInt() }
         (map["idenfyPhotoResultAppBarBackgroundColor"] as? Number)?.let { scheme.idenfyPhotoResultAppBarBackgroundColor = it.toInt() }
@@ -236,7 +284,8 @@ object IdenfySettingsDecoder {
         (map["idenfyFaceCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor = it.toInt() }
         (map["idenfyFaceCameraPreviewSessionFaceOvalColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionFaceOvalColor = it.toInt() }
         (map["idenfyFaceCameraPreviewSessionFaceOvalNotDetectedColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionFaceOvalNotDetectedColor = it.toInt() }
-        (map["idenfyFaceCameraPreviewSessionFaceOvalLoadingColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionFaceOvalLoadingColor = it.toInt() }
+        (map["idenfyFaceCameraPreviewSessionFaceOvalWarningColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionFaceOvalWarningColor = it.toInt() }
+        (map["idenfyFaceCameraPreviewSessionScanBandColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionScanBandColor = it.toInt() }
         (map["idenfyFaceCameraPreviewSessionFaceDetectedColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewSessionFaceDetectedColor = it.toInt() }
         (map["idenfyFaceCameraPreviewTitleTextColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewTitleTextColor = it.toInt() }
         (map["idenfyFaceCameraPreviewDescriptionTextColor"] as? Number)?.let { scheme.idenfyFaceCameraPreviewDescriptionTextColor = it.toInt() }
@@ -445,9 +494,9 @@ object IdenfySettingsDecoder {
         (map["idenfyCameraStaticOnBoardingViewDescriptionColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewDescriptionColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewProgressBarBackgroundColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewProgressBarBackgroundColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewProgressBarForegroundColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewProgressBarForegroundColor = it.toInt() }
-        (map["idenfyCameraStaticOnBoardingViewVideoDescriptionsTitleColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewVideoDescriptionsTitleColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewVideoDescriptionsCircleImageTintColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewVideoDescriptionsCircleImageTintColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewVideoDescriptionsTextColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewVideoDescriptionsTextColor = it.toInt() }
+        (map["idenfyCameraStaticOnBoardingViewVideoDescriptionsDescTextColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewVideoDescriptionsDescTextColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewEnabledButtonTitleColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewEnabledButtonTitleColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewDisabledButtonBackgroundColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewDisabledButtonBackgroundColor = it.toInt() }
         (map["idenfyCameraStaticOnBoardingViewDisabledButtonTitleColor"] as? Number)?.let { scheme.idenfyCameraStaticOnBoardingViewDisabledButtonTitleColor = it.toInt() }
@@ -474,9 +523,6 @@ object IdenfySettingsDecoder {
         (map["idenfyDocumentPhotoResultViewNextButtonTextColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewNextButtonTextColor = it.toInt() }
         (map["idenfyDocumentPhotoResultViewPhotoLoadingSpinnerColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewPhotoLoadingSpinnerColor = it.toInt() }
         (map["idenfyDocumentPhotoResultViewPhotoBorderColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewPhotoBorderColor = it.toInt() }
-        (map["idenfyDocumentPhotoResultViewAutoCaptureFailureCardImageColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewAutoCaptureFailureCardImageColor = it.toInt() }
-        (map["idenfyDocumentPhotoResultViewAutoCaptureFailureCardTitleColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewAutoCaptureFailureCardTitleColor = it.toInt() }
-        (map["idenfyDocumentPhotoResultViewAutoCaptureFailureCardBackgroundColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewAutoCaptureFailureCardBackgroundColor = it.toInt() }
         (map["idenfyDocumentPhotoResultViewBlurGlareWarningCardImageColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewBlurGlareWarningCardImageColor = it.toInt() }
         (map["idenfyDocumentPhotoResultViewBlurGlareWarningCardTitleColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewBlurGlareWarningCardTitleColor = it.toInt() }
         (map["idenfyDocumentPhotoResultViewBlurGlareWarningCardBackgroundColor"] as? Number)?.let { scheme.idenfyDocumentPhotoResultViewBlurGlareWarningCardBackgroundColor = it.toInt() }
@@ -685,8 +731,12 @@ object IdenfySettingsDecoder {
         (map["idenfyDocumentCameraPreviewSessionTakePhotoButtonUnFocusedBackgroundColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionTakePhotoButtonUnFocusedBackgroundColor = it.toInt() }
         (map["idenfyDocumentCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionTakePhotoButtonFocusedBackgroundColor = it.toInt() }
         (map["idenfyDocumentCameraPreviewSessionAcceptedDocumentsSelectedCountryHighlightColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionAcceptedDocumentsSelectedCountryHighlightColor = it.toInt() }
+        (map["idenfyDocumentCameraPreviewSessionScanBandColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionScanBandColor = it.toInt() }
+        (map["idenfyDocumentCameraPreviewSessionRectangleDetectedColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionRectangleDetectedColor = it.toInt() }
+        (map["idenfyDocumentCameraPreviewSessionRectangleWarningColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionRectangleWarningColor = it.toInt() }
         (map["idenfyDocumentCameraPreviewTitleTextColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewTitleTextColor = it.toInt() }
         (map["idenfyDocumentCameraPreviewDescriptionTextColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewDescriptionTextColor = it.toInt() }
+        (map["idenfyDocumentCameraPreviewSessionFeedbackTextColor"] as? Number)?.let { scheme.idenfyDocumentCameraPreviewSessionFeedbackTextColor = it.toInt() }
         (map["idenfyPrivacyPolicyViewBackgroundColor"] as? Number)?.let { scheme.idenfyPrivacyPolicyViewBackgroundColor = it.toInt() }
         (map["idenfyPrivacyPolicyCommonInformationTitleTextColor"] as? Number)?.let { scheme.idenfyPrivacyPolicyCommonInformationTitleTextColor = it.toInt() }
         (map["idenfyPrivacyPolicyCommonInformationDescriptionTextColor"] as? Number)?.let { scheme.idenfyPrivacyPolicyCommonInformationDescriptionTextColor = it.toInt() }
